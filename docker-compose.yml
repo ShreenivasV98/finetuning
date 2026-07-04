@@ -1,0 +1,27 @@
+version: "3.8"
+
+services:
+  mlflow:
+    image: python:3.10-slim
+    container_name: mlflow_server
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlruns
+    command: >
+      bash -c "pip install mlflow && mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow.db --default-artifact-root /mlruns"
+
+  serve:
+    build:
+      context: .
+      dockerfile: Dockerfile.serve
+    container_name: llm_surgery_api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./outputs:/app/outputs
+    environment:
+      - BASE_MODEL_NAME=microsoft/Phi-3-mini-4k-instruct
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    depends_on:
+      - mlflow
